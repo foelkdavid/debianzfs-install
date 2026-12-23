@@ -82,7 +82,7 @@ secure_boot_enabled() {
     local file value
     # EFI variable payload follows four attribute bytes. This needs no packages
     # and also works when mokutil is absent on the live image.
-    for file in "${1:-/sys/firmware/efi/efivars}"/SecureBoot-*; do
+    for file in "$1"/SecureBoot-*; do
         [[ -r $file ]] || continue
         value=$(od -An -j4 -N1 -tu1 "$file") || return
         [[ ${value//[[:space:]]/} == 1 ]]
@@ -95,7 +95,7 @@ secure_boot_enabled() {
 }
 
 secure_boot_check() {
-    if secure_boot_enabled; then
+    if secure_boot_enabled /sys/firmware/efi/efivars; then
         failhard 'Secure Boot is enabled. Disable Secure Boot in UEFI firmware, then boot the live image again.'
         failhard 'This installer does not enroll ZFS / ZFSBootMenu signing keys.'
         failhard 'No packages or disks have been changed.'

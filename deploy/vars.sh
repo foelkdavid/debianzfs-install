@@ -17,7 +17,8 @@ VM_SOFTWARE_RENDERING=${VM_SOFTWARE_RENDERING:-false}
 # backports to match Hyprland's libraries. Recommends are disabled by the
 # installer, so desktop integrations that we use are explicitly included here.
 PACKAGES=(
-    ca-certificates curl git unzip zip python3
+    # Pin git-man alongside git so -t trixie-backports cannot mix Git releases.
+    ca-certificates curl git git-man unzip zip python3
     dbus dbus-user-session libpam-systemd polkitd
     zsh neovim alacritty firefox-esr
     thunar thunar-volman thunar-archive-plugin tumbler xarchiver

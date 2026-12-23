@@ -742,6 +742,12 @@ persist_target_log
                                     text=True, capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(f"graphics: {profile}", result.stdout)
+            packages = next(line.split()[1:] for line in result.stdout.splitlines()
+                            if line.startswith("Packages:"))
+            # Both must receive normal candidate pins in the backports transaction.
+            self.assertIn("git", packages)
+            self.assertIn("git-man", packages)
+            self.assertIn("thunar", packages)
 
     def test_pty_void_configuration_palette_and_no_color(self):
         for colored in (True, False):

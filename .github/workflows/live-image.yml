@@ -31,6 +31,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          (cd dist && sha256sum -c SHA256SUMS)
           mkdir -p release-assets
           cp dist/debianzfs-live-amd64.iso dist/SHA256SUMS release-assets/
           size=$(stat -c %s release-assets/debianzfs-live-amd64.iso)
@@ -39,6 +40,7 @@ jobs:
             split --bytes=1800M --numeric-suffixes=0 --suffix-length=3 \
               release-assets/debianzfs-live-amd64.iso.full \
               release-assets/debianzfs-live-amd64.iso.part.
+            cat release-assets/debianzfs-live-amd64.iso.part.* | cmp - dist/debianzfs-live-amd64.iso
             rm release-assets/debianzfs-live-amd64.iso.full
             cat > release-assets/REASSEMBLE.txt <<'EOF'
           The ISO was split into GitHub Release assets to meet the per-file size limit.

@@ -18,7 +18,7 @@ for profile in intel amd nvidia nouveau vm; do
     requests=()
     for package in "${normal[@]}" "${noctalia[@]}"; do
         case $package in
-            libgl1-mesa-dri|libegl-mesa0|mesa-*|nvidia-*|libnvidia-*|pipewire-*|wireplumber|libspa-0.2-bluetooth)
+            libgl1-mesa-dri|libegl-mesa0|mesa-*|nvidia-*|libnvidia-*|pipewire-*|wireplumber|libspa-0.2-bluetooth|curl|libcurl4t64)
                 requests+=("$package") ;;
             *)
                 candidate=$(apt-cache policy "$package" | awk '$1 == "Candidate:" {print $2; exit}')
