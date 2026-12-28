@@ -42,6 +42,13 @@ cat "$image.part."* > "$image"
 sha256sum -c "$image.sha256"
 ```
 
+## Upgrade an existing NVIDIA desktop
+
+For a DebianZFS installation using Debian’s 550 driver, see the
+[standalone upgrade and recovery instructions](release-notes.md).
+The script is a separate release asset. Existing desktops do not need to
+run the installer again. Use `--check` to validate compatibility first.
+
 ## Build locally
 
 On amd64 Linux with Docker, GNU Make, Git, `flock` and internet access, run

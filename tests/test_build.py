@@ -330,6 +330,7 @@ class BuildOutputTests(unittest.TestCase):
             with self.subTest(split=split), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 (root / "iso").mkdir()
+                shutil.copyfile(REPO / "upgrade-nvidia.py", root / "upgrade-nvidia.py")
                 name = "debianzfs-live-amd64-20261116T120000Z.iso"
                 data = b"release fixture ISO"
                 (root / "iso" / name).write_bytes(data)
@@ -347,6 +348,10 @@ class BuildOutputTests(unittest.TestCase):
                                capture_output=True, text=True)
                 assets = root / "release-assets"
                 self.assertEqual((assets / (name + ".sha256")).read_text(), checksum)
+                self.assertEqual((assets / "upgrade-nvidia.py").read_bytes(),
+                                 (REPO / "upgrade-nvidia.py").read_bytes())
+                subprocess.run(["sha256sum", "-c", "upgrade-nvidia.py.sha256"], cwd=assets,
+                               check=True, capture_output=True)
                 if split:
                     self.assertFalse((assets / name).exists())
                     self.assertEqual(b"".join(p.read_bytes() for p in sorted(assets.glob("*.part.*"))), data)

@@ -24,14 +24,27 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
           df -h "$GITHUB_WORKSPACE"
 
+      - name: Test the standalone NVIDIA upgrade
+        run: |
+          python3 tests/test_upgrade.py
+          ./upgrade-nvidia.py --help
+
       - name: Build image
         run: make iso
+
+      - name: Verify the embedded installer and NVIDIA packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xorriso squashfs-tools
+          bash tests/verify-release.sh iso/debianzfs-live-amd64-*.iso
 
       - name: Prepare release assets
         shell: bash
         run: |
           set -Eeuo pipefail
           mkdir -p release-assets
+          install -m 755 upgrade-nvidia.py release-assets/
+          (cd release-assets && sha256sum upgrade-nvidia.py > upgrade-nvidia.py.sha256)
           images=(iso/debianzfs-live-amd64-*.iso)
           [[ ${#images[@]} == 1 && -s ${images[0]} ]] || {
             echo 'Expected one completed ISO in the fresh build workspace.' >&2
@@ -62,6 +75,7 @@ jobs:
           path: |
             iso/*.iso
             iso/*.iso.sha256
+            release-assets/upgrade-nvidia.py*
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
@@ -71,4 +85,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" release-assets/* \
-            --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+            --verify-tag --title "$GITHUB_REF_NAME" --generate-notes --notes-file release-notes.md
