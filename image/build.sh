@@ -188,6 +188,7 @@ git -C /home/liveuser/.local/debianzfs-config config branch.main.remote origin
 git -C /home/liveuser/.local/debianzfs-config config branch.main.merge refs/heads/main
 chown -R liveuser:liveuser /home/liveuser/.local/debianzfs-config
 GPU_DRIVER=intel VM_GUEST=none VM_SOFTWARE_RENDERING=false \
+    DEBIANZFS_KEYMAP=de,us \
     DEBIANZFS_CONFIG_DIR=/home/liveuser/.local/debianzfs-config \
     bash /opt/debianzfs-install/deploy/deploy.sh --chroot liveuser
 python3 /opt/debianzfs-install/deploy/scripts/disable-live-lock.py \

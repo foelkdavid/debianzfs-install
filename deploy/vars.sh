@@ -18,16 +18,17 @@ VM_SOFTWARE_RENDERING=${VM_SOFTWARE_RENDERING:-false}
 # installer, so desktop integrations that we use are explicitly included here.
 PACKAGES=(
     # Pin git-man alongside git so -t trixie-backports cannot mix Git releases.
-    ca-certificates curl git git-man unzip zip python3
+    ca-certificates curl git git-man openssh-client unzip zip python3
     dbus dbus-user-session libpam-systemd polkitd
     zsh neovim alacritty firefox-esr
     thunar thunar-volman thunar-archive-plugin tumbler xarchiver
-    gvfs gvfs-backends udisks2
+    gvfs gvfs-backends udisks2 libfuse2t64
     xdg-utils xdg-user-dirs xdg-desktop-portal xdg-desktop-portal-gtk libglib2.0-bin
     xwayland xkb-data wl-clipboard grim slurp
+    firmware-sof-signed playerctl
     pipewire-audio pipewire-alsa pipewire-pulse wireplumber libspa-0.2-bluetooth
     network-manager wpasupplicant wireless-regdb bluez
-    upower power-profiles-daemon brightnessctl
+    upower power-profiles-daemon brightnessctl brightness-udev
     fontconfig fonts-noto-core fonts-noto-color-emoji adwaita-icon-theme
     qt5-gtk-platformtheme qt6-gtk-platformtheme qt6-wayland
     libgl1-mesa-dri libegl-mesa0

@@ -235,12 +235,15 @@ elif [[ -e /etc/modprobe.d/debian-deploy-nvidia.conf ]]; then
 fi
 if [[ $CHROOT_MODE != true ]]; then as_root update-initramfs -u -k all; fi
 [[ $USERSHELL == /* && -x $USERSHELL ]] || die "Invalid shell: $USERSHELL"
+# Debian brightness-udev grants backlight control to the video group.
+as_root usermod -aG video "$LOGIN_USER"
 as_root chsh -s "$USERSHELL" "$LOGIN_USER"
 # Every user-created file, download, font cache and symlink belongs to the user.
 user_environment=(env -i HOME="$TARGET_HOME" USER="$LOGIN_USER" LOGNAME="$LOGIN_USER"
     PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 SHELL="$USERSHELL"
     XDG_CONFIG_HOME="$CONFIG_DIR" XDG_DATA_HOME="$DATA_DIR"
     XDG_STATE_HOME="${STATE_DIR%/debian-deploy}" XDG_CACHE_HOME="$CACHE_DIR"
+    DEBIANZFS_KEYMAP="${DEBIANZFS_KEYMAP:-}"
     GPU_DRIVER="$GPU_DRIVER" VM_GUEST="$VM_GUEST" VM_SOFTWARE_RENDERING="$VM_SOFTWARE_RENDERING" USERSHELL="$USERSHELL"
     DEBIANZFS_CONFIG_DIR="${DEBIANZFS_CONFIG_DIR:-$TARGET_HOME/.local/debianzfs-config}"
     DEBIANZFS_SKIP_OPTIONAL_ASSETS="${DEBIANZFS_SKIP_OPTIONAL_ASSETS:-false}")

@@ -25,6 +25,18 @@ mkdir -p -- "$CONFIG_DIR/debian-deploy"
 # Replace the old generated file as well as a previous profile selection.
 ln -sfnT -- "$profile_path" "$CONFIG_DIR/debian-deploy/graphics.lua"
 
+# Keep the layout outside the linked config so config updates preserve it.
+if [[ -n ${DEBIANZFS_KEYMAP:-} ]]; then
+    layout=$DEBIANZFS_KEYMAP
+    case $layout in
+        de-latin1*) layout=de ;;
+        us-*) layout=us ;;
+        de,us) ;; # Live session
+        *) [[ $layout =~ ^[a-zA-Z0-9_-]+$ ]] || exit 1 ;;
+    esac
+    printf '%s\n' "$layout" > "$CONFIG_DIR/debian-deploy/keyboard"
+fi
+
 "$CONFIG_REPO_DIR/deploy.sh"
 # Shared by installed desktops and the live image, running as the owning user.
 python3 "$REPO_DIR/scripts/enable-battery.py" \

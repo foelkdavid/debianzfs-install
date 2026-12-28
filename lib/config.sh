@@ -373,7 +373,7 @@ valid_swap() { [[ $1 =~ ^[0-9]{1,4}$ || ${1,,} == none ]]; }
 valid_mirror() { [[ $1 =~ ^https?://[A-Za-z0-9./:_-]+$ ]]; }
 
 get_inputs() {
-    ask_validated DEBIAN_KEYMAP 'Console keyboard (e.g. de, de-latin1, us) [de]:' validate_keymap de
+    ask_validated DEBIAN_KEYMAP 'Keyboard for console and desktop (de, us, etc.) [de]:' validate_keymap de
     apply_keymap
     ask_bool DEBIAN_ENABLE_DHCP 'Enable IPv4 DHCP on Ethernet? (y/n) [Y]' y
     ask_validated DEBIAN_DISK1 'Whole disk to ERASE (full /dev/path):' whole_disk

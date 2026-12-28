@@ -148,13 +148,24 @@ chroot_run() { :; }
 apt_install_target() { printf 'PACKAGE:%s\\n' "$@"; }
 install_base_system
 ''')
-                for package in ("firmware-iwlwifi", "firmware-realtek", "firmware-mediatek"):
+                for package in ("firmware-iwlwifi", "firmware-realtek", "firmware-mediatek",
+                                "firmware-atheros", "firmware-brcm80211"):
                     self.assertIn("PACKAGE:" + package, output)
         packages = subprocess.check_output(
             ["bash", str(REPO / "image/package-manifest.sh"), "base"], text=True).splitlines()
         self.assertIn("firmware-iwlwifi", packages)
         self.assertIn("firmware-realtek", packages)
         self.assertIn("firmware-mediatek", packages)
+
+    def test_live_and_target_integration_packages(self):
+        for mode in ("base", "live", "cache"):
+            packages = subprocess.check_output(
+                ["bash", str(REPO / "image/package-manifest.sh"), mode], text=True).splitlines()
+            if mode != "cache":
+                self.assertTrue({"firmware-atheros", "firmware-brcm80211"} <= set(packages))
+            if mode != "base":
+                self.assertTrue({"firmware-sof-signed", "openssh-client", "libfuse2t64",
+                                 "brightnessctl", "brightness-udev", "playerctl"} <= set(packages))
 
     def test_target_sources_use_selected_mirror_and_keyring(self):
         for desktop in ("false", "true"):
@@ -233,13 +244,14 @@ run_installation
         output = self.bash(f'''
 TARGET={target}
 REPO_DIR="$REPO"
-DEBIAN_DESKTOP=true DEBIAN_SUDOUSER=david
+DEBIAN_DESKTOP=true DEBIAN_SUDOUSER=david DEBIAN_KEYMAP=us
 GPU_DRIVER=intel VM_GUEST=none VM_SOFTWARE_RENDERING=false
 DEBIANZFS_CONFIG_SOURCE="$REPO/debianzfs-config"
 chroot_run() {{ printf 'chroot:%s\\n' "$*" >> "$TEST_ROOT/commands"; }}
 deploy_desktop
 ''')
         commands = (self.root / "commands").read_text().splitlines()
+        self.assertIn("DEBIANZFS_KEYMAP=us", " ".join(commands))
         self.assertIn("chroot:chown david:david /home/david/.local", commands)
         self.assertLess(commands.index("chroot:chown david:david /home/david/.local"),
                         next(index for index, line in enumerate(commands)

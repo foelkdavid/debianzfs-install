@@ -57,7 +57,7 @@ for profile in intel amd nvidia nouveau vm vm-software; do
     # NVIDIA must inspect these target kernels, not the container host kernel.
     mkdir -p /usr/src/linux-headers-6.12.99-fixture
     touch /boot/vmlinuz-6.12.99-fixture
-    PATH="$TEST/bin:$PATH" GPU_DRIVER=$gpu VM_GUEST=qemu VM_SOFTWARE_RENDERING=$software \
+    PATH="$TEST/bin:$PATH" DEBIANZFS_KEYMAP=us GPU_DRIVER=$gpu VM_GUEST=qemu VM_SOFTWARE_RENDERING=$software \
         DEBIANZFS_CONFIG_DIR="$destination" DEBIANZFS_SKIP_OPTIONAL_ASSETS=true \
         bash "$REPO/deploy/deploy.sh" --chroot fixture
     [[ $(getent passwd fixture | cut -d: -f7) == /usr/bin/zsh ]]
@@ -67,7 +67,11 @@ for profile in intel amd nvidia nouveau vm vm-software; do
     [[ $(stat -c %U /home/fixture/.local/state/noctalia/settings.toml) == fixture ]]
     [[ $(readlink /home/fixture/.config/hypr) == "$destination/dotfiles/hypr" ]]
     [[ $(readlink /home/fixture/.zprofile) == "$destination/dotfiles/zsh/zprofile" ]]
-    [[ ! -e /home/fixture/Desktop ]]
+    grep -qx us /home/fixture/.config/debian-deploy/keyboard
+    runuser -u fixture -- xdg-user-dirs-update
+    grep -qw video <<< "$(id -nG fixture)"
+    grep -qx 'enabled=False' /home/fixture/.config/user-dirs.conf
+    [[ ! -e /home/fixture/Desktop && ! -e /home/fixture/Downloads ]]
     [[ $(readlink /home/fixture/.config/systemd/user/sockets.target.wants/pipewire.socket) == /usr/lib/systemd/user/pipewire.socket ]]
     grep -qx "GPU_DRIVER=$gpu" /home/fixture/.local/state/debian-deploy/settings.sh
     grep -qx "VM_SOFTWARE_RENDERING=$software" /home/fixture/.local/state/debian-deploy/settings.sh

@@ -170,6 +170,7 @@ deploy_desktop() {
     # VM_GUEST is resolved by the live setup, never by chroot's systemd view.
     chroot_run env GPU_DRIVER="$GPU_DRIVER" VM_GUEST="$VM_GUEST" \
         VM_SOFTWARE_RENDERING="$VM_SOFTWARE_RENDERING" \
+        DEBIANZFS_KEYMAP="$DEBIAN_KEYMAP" \
         DEBIANZFS_CONFIG_DIR="$home/.local/debianzfs-config" \
         DEBIANZFS_APT_CACHE="$( [[ ${IMAGE_CACHE_MOUNTED:-false} == true ]] && printf /mnt/debianzfs-cache )" \
         bash /opt/debianzfs-deploy/deploy.sh --chroot "$DEBIAN_SUDOUSER"

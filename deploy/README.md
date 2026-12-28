@@ -106,8 +106,14 @@ Super+1 through Super+0 selects one of ten workspaces on the focused monitor;
 Shift moves a window there. Super+wheel wraps through that monitor's ten
 workspaces. Workspace IDs are grouped by monitor (1–10, 11–20, and so on),
 and allocations stay stable during the session. Super+arrows focuses by
-direction; Super+Shift+arrows swaps windows by direction. German/Bone keyboard
-settings remain independent of the installer's console keyboard choice.
+direction; Super+Shift+arrows swaps windows by direction. The installed desktop follows
+the installer keyboard choice. To switch later, put `us` or `de` in
+`~/.config/debian-deploy/keyboard` and reload Hyprland. The live desktop
+starts in German and switches to US with Ctrl+Space.
+
+Hardware keys control volume, speaker and microphone mute, display brightness
+and playback. The desktop user joins the video group for backlight access.
+Automatic XDG folder creation stays disabled on fresh setups.
 
 - Super+Return: Alacritty
 - Super+D: launcher

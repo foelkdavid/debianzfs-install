@@ -104,6 +104,8 @@ class NoctaliaBundleTests(unittest.TestCase):
                            env=env, check=True, capture_output=True, text=True)
 
             self.assertFalse(desktop.exists())
+            self.assertEqual((home / ".config/user-dirs.conf").read_text(), "enabled=False\n")
+            self.assertFalse((home / "Downloads").exists())
             applications = home / ".local/share/applications"
             self.assertEqual({path.name for path in applications.glob("*.desktop")},
                              {"debianzfs-help.desktop", "debianzfs-ticket.desktop"})

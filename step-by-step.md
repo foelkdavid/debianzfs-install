@@ -13,8 +13,9 @@
    is enabled, reboot and disable it in UEFI firmware before continuing.
 4. Answer each question. Select whole disks you intend to **erase**. A mirror
    uses two distinct disks; swap is optional (`0`/`none` disables it). Select
-   ZFS encryption (default yes), hostname, account and timezone. The console
-   keyboard question does not change Hyprland's German/Bone layout.
+   ZFS encryption (default yes), hostname, account and timezone. Choose `us`
+   for US English or `de` for German on the console and installed desktop.
+   On the DebianZFS live desktop, Ctrl+Space switches between German and US.
 5. Choose whether to deploy the desktop (default yes). If enabled, select a
    GPU profile; VM mode also offers guest integration and software rendering.
    Automatic VM detection happens in the live environment. Both clean and

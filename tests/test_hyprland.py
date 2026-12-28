@@ -50,9 +50,16 @@ class HyprlandTests(unittest.TestCase):
                                XDG_STATE_HOME=str(home / ".local/state"),
                                DEBIANZFS_SKIP_OPTIONAL_ASSETS="true",
                                DEBIANZFS_CONFIG_DIR=str(checkout), GPU_DRIVER=gpu,
+                               DEBIANZFS_KEYMAP={"intel": "us", "amd": "de-latin1", "vm": "de,us"}.get(gpu, "de"),
                                VM_GUEST="none", VM_SOFTWARE_RENDERING=str(software).lower())
                     subprocess.run(["bash", str(REPO / "deploy/scripts/user-setup.sh")],
                                    env=env, check=True, capture_output=True, text=True)
+                    expected_layout = {"intel": "us", "vm": "de,us"}.get(gpu, "de")
+                    self.assertEqual(selection.with_name("keyboard").read_text().strip(), expected_layout)
+                    if LUA:
+                        subprocess.run([LUA, str(CONFIG / "tests/hyprland.lua"),
+                                        str(CONFIG / "dotfiles/hypr/hyprland.lua"), expected_layout],
+                                       env=env, check=True, capture_output=True)
                     self.assertTrue(selection.is_symlink())
                     self.assertEqual(selection.resolve(), checkout / "dotfiles/hypr/profiles" / f"{expected}.lua")
                     self.assertEqual(selection.lstat().st_uid, os.getuid())
