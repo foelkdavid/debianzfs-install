@@ -68,10 +68,8 @@ for profile in intel amd nvidia nouveau vm vm-software; do
     [[ $(readlink /home/fixture/.config/hypr) == "$destination/dotfiles/hypr" ]]
     [[ $(readlink /home/fixture/.zprofile) == "$destination/dotfiles/zsh/zprofile" ]]
     grep -qx us /home/fixture/.config/debian-deploy/keyboard
-    runuser -u fixture -- xdg-user-dirs-update
     grep -qw video <<< "$(id -nG fixture)"
-    grep -qx 'enabled=False' /home/fixture/.config/user-dirs.conf
-    [[ ! -e /home/fixture/Desktop && ! -e /home/fixture/Downloads ]]
+    [[ ! -e /home/fixture/.config/user-dirs.conf && ! -e /home/fixture/.config/user-dirs.dirs ]]
     [[ $(readlink /home/fixture/.config/systemd/user/sockets.target.wants/pipewire.socket) == /usr/lib/systemd/user/pipewire.socket ]]
     grep -qx "GPU_DRIVER=$gpu" /home/fixture/.local/state/debian-deploy/settings.sh
     grep -qx "VM_SOFTWARE_RENDERING=$software" /home/fixture/.local/state/debian-deploy/settings.sh

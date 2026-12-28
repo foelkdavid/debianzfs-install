@@ -113,7 +113,7 @@ starts in German and switches to US with Ctrl+Space.
 
 Hardware keys control volume, speaker and microphone mute, display brightness
 and playback. The desktop user joins the video group for backlight access.
-Automatic XDG folder creation stays disabled on fresh setups.
+XDG and the user control standard folders, including Desktop and Downloads.
 
 - Super+Return: Alacritty
 - Super+D: launcher
