@@ -187,6 +187,9 @@ else
 fi
 as_root apt-get update
 
+# xdg-desktop-menu checks this directory even for standalone .desktop files.
+as_root install -d -m 755 /usr/share/desktop-directories
+
 # Keep applications on their normal candidates (including security updates).
 # Graphics, PipeWire and WirePlumber use exact-version dependencies within their
 # stacks, so let APT select matching versions with the backports libraries.
