@@ -125,7 +125,7 @@ for guard in clean ssh nested wayland display signature noninteractive; do
         print RETURNED-TO-SHELL
     ')
     [[ $result == *RETURNED-TO-SHELL* ]]
-    if [[ $guard == clean ]]; then [[ $result == *STARTED* ]]; else [[ $result != *STARTED* ]]; fi
+    if [[ $guard == clean ]]; then [[ $result == $'STARTED\nRETURNED-TO-SHELL' ]]; else [[ $result != *STARTED* ]]; fi
 done
 echo 'PASS: actual Zsh TTY1 guard, session exclusions, and compositor return'
 # Offline enablement against fixture units uses real systemctl, no system bus.

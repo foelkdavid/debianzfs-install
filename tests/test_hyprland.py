@@ -27,8 +27,10 @@ class HyprlandTests(unittest.TestCase):
             home = Path(temporary)
             checkout = home / "config-repo"
             shutil.copytree(PROFILES, checkout / "dotfiles/hypr/profiles")
+            shutil.copytree(CONFIG / "dotfiles/zsh", checkout / "dotfiles/zsh")
+            shutil.copytree(CONFIG / "scripts/dotfiles", checkout / "scripts/dotfiles")
             deploy = checkout / "deploy.sh"
-            deploy.write_text('#!/bin/sh\ntest "$(id -u)" != 0\n')
+            deploy.write_text('#!/bin/sh\nexec bash "$(dirname "$0")/scripts/dotfiles/deploy.sh"\n')
             deploy.chmod(0o755)
             settings = home / ".local/state/noctalia/settings.toml"
             settings.parent.mkdir(parents=True)
@@ -46,6 +48,7 @@ class HyprlandTests(unittest.TestCase):
                     env = dict(os.environ, HOME=str(home),
                                XDG_CONFIG_HOME=str(home / ".config"),
                                XDG_STATE_HOME=str(home / ".local/state"),
+                               DEBIANZFS_SKIP_OPTIONAL_ASSETS="true",
                                DEBIANZFS_CONFIG_DIR=str(checkout), GPU_DRIVER=gpu,
                                VM_GUEST="none", VM_SOFTWARE_RENDERING=str(software).lower())
                     subprocess.run(["bash", str(REPO / "deploy/scripts/user-setup.sh")],
@@ -57,7 +60,10 @@ class HyprlandTests(unittest.TestCase):
                     state = home / ".local/state/debian-deploy/settings.sh"
                     self.assertIn(f"GPU_DRIVER={gpu}\n", state.read_text())
                     self.assertEqual(state.stat().st_mode & 0o777, 0o600)
-            self.assertEqual((home / ".zprofile").read_text().count("# BEGIN debian-deploy TTY1"), 1)
+            profile = home / ".zprofile"
+            self.assertTrue(profile.is_symlink())
+            self.assertEqual(profile.read_bytes(), (CONFIG / "dotfiles/zsh/zprofile").read_bytes())
+            self.assertEqual(profile.read_text().count("start-hyprland"), 1)
             selection.unlink()
             (checkout / "dotfiles/hypr/profiles/intel.lua").unlink()
             result = subprocess.run(["bash", str(REPO / "deploy/scripts/user-setup.sh")],

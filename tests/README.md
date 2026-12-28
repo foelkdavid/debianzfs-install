@@ -8,7 +8,13 @@ python3 tests/test_debian_sources.py
 python3 tests/test_noctalia_bundle.py
 python3 tests/test_hyprland.py
 python3 tests/test_boot.py
+python3 tests/test_build.py
 ```
+
+Build tests use local Git repositories, a mock Docker command and synthetic
+ISOs. Run `bash tests/make-container.sh` to check the Makefile with real
+Docker and a synthetic builder. It uses a privileged container, checks
+cache reuse and verifies that cleanup preserves both images and checksums.
 
 APT source fixtures check custom/default mirrors, explicit keyrings, all four
 suites/components, repeatable migration from `.list` and deb822 definitions,

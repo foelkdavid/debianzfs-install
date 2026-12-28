@@ -38,18 +38,4 @@ VM_SOFTWARE_RENDERING=$VM_SOFTWARE_RENDERING
 USERSHELL=$USERSHELL
 EOF
 chmod 600 "$STATE_DIR/settings.sh"
-# A managed block in .zprofile runs only once per interactive login on TTY1.
-# Do not exec: ending Hyprland returns to the same shell. No automatic login.
-if ! grep -q '^# BEGIN debian-deploy TTY1$' "$HOME/.zprofile" 2>/dev/null; then
-    cat >> "$HOME/.zprofile" <<'EOF'
-
-# BEGIN debian-deploy TTY1
-if [[ -o interactive && -o login && -z ${SSH_CONNECTION:-} && -z ${SSH_TTY:-} &&
-      -z ${DISPLAY:-} && -z ${WAYLAND_DISPLAY:-} && -z ${HYPRLAND_INSTANCE_SIGNATURE:-} &&
-      ${SHLVL:-1} -eq 1 && $(tty) == /dev/tty1 ]]; then
-    start-hyprland
-fi
-# END debian-deploy TTY1
-EOF
-fi
 printf 'User resources configured for %s in %s.\n' "$(id -un)" "$HOME"

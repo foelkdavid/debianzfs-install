@@ -29,12 +29,14 @@ bundled_files_check() {
         services/zfs-autosnap/zfs-autosnap.service services/zfs-autosnap/jobs.conf \
         deploy/deploy.sh deploy/vars.sh deploy/scripts/debian-sources.py \
         deploy/scripts/user-setup.sh deploy/scripts/disable-live-lock.py \
+        deploy/scripts/enable-battery.py \
         debianzfs-config/deploy.sh debianzfs-config/noctalia/settings.toml \
         debianzfs-config/scripts/dotfiles/deploy.sh \
         debianzfs-config/scripts/noctalia/deploy.sh \
         debianzfs-config/scripts/help-shortcuts/deploy.sh \
         debianzfs-config/wallpapers/debianzfs_1.png \
         debianzfs-config/dotfiles/hypr/hyprland.lua \
+        debianzfs-config/dotfiles/hypr/profiles/{intel,amd,nvidia,nouveau,vm,vm-software}.lua \
         debianzfs-config/dotfiles/alacritty/alacritty.toml \
         debianzfs-config/dotfiles/gtk-3.0/settings.ini \
         debianzfs-config/dotfiles/nvim/init.lua \

@@ -32,15 +32,31 @@ The command launches the bundled installer with root privileges. Secure Boot
 must be disabled. Installation remains interactive and erases disks only after
 you confirm **Start installation**.
 
-If GitHub splits an ISO into assets, download every `debianzfs-live-amd64.iso.part.*`
-file into one directory and reconstruct it before checking the checksum:
+For a split release, download all parts, the matching `.iso.sha256` file and
+`REASSEMBLE.txt`. Run the commands in that file. For example, with the
+timestamp from your release, reassemble and verify the image like this.
 
 ```sh
-cat debianzfs-live-amd64.iso.part.* > debianzfs-live-amd64.iso
-sha256sum -c SHA256SUMS
+image=debianzfs-live-amd64-20261223T120000Z.iso
+cat "$image.part."* > "$image"
+sha256sum -c "$image.sha256"
 ```
 
-The image build and package manifest live in [`image/`](image/README.md).
+## Build locally
+
+On amd64 Linux with Docker, GNU Make, Git, `flock` and internet access, run
+these commands from the repository root.
+
+```sh
+make iso
+(cd iso && sha256sum -c ./*.iso.sha256)
+```
+
+Each build keeps previous images in `iso/`. The default config pin is
+`v0.0.6`, matching the bundled submodule. Use `make iso CONFIG_VERSION=latest`
+to follow the config repository’s main branch. Run `make clean` to remove
+the build cache while keeping the images. See the [build guide](image/README.md)
+for details.
 
 ## Standard Debian live media
 
@@ -93,7 +109,7 @@ Choose **Run desktop deployment too? (y/n)** (default yes):
   No desktop files, packages or login customization are installed.
 - **Yes:** the installer uses its bundled [`debianzfs-config`](debianzfs-config)
   snapshot and installs it at `~/.local/debianzfs-config`. Live images bundle
-  the newest published config version tag at build time. Desktop deployment
+  the config version selected at build time. Desktop deployment
   runs before final initramfs and mirrored ESP synchronization. Choose
   `intel`, `amd`, `nvidia`, `nouveau` or
   `vm`; VM mode also asks about guest tools and software rendering. Desktop

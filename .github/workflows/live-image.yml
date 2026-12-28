@@ -1,4 +1,4 @@
-name: Build Debian ZFS live image
+name: Build DebianZFS image
 
 on:
   push:
@@ -18,36 +18,40 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Build Debian 13 live image
+      - name: Prepare build space
         run: |
-          docker run --rm --privileged \
-            --volume "$GITHUB_WORKSPACE:/workspace" \
-            --workdir /workspace \
-            debian:trixie-slim \
-            bash /workspace/image/build.sh
+          # The desktop root and bundled package repository need substantial space.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Build image
+        run: make iso
 
       - name: Prepare release assets
-        id: release-assets
         shell: bash
         run: |
           set -Eeuo pipefail
-          (cd dist && sha256sum -c SHA256SUMS)
           mkdir -p release-assets
-          cp dist/debianzfs-live-amd64.iso dist/SHA256SUMS release-assets/
-          size=$(stat -c %s release-assets/debianzfs-live-amd64.iso)
+          images=(iso/debianzfs-live-amd64-*.iso)
+          [[ ${#images[@]} == 1 && -s ${images[0]} ]] || {
+            echo 'Expected one completed ISO in the fresh build workspace.' >&2
+            exit 1
+          }
+          image=${images[0]##*/}
+          (cd iso && sha256sum -c "$image.sha256")
+          cp "iso/$image" "iso/$image.sha256" release-assets/
+          size=$(stat -c %s "release-assets/$image")
           if ((size >= 1900 * 1024 * 1024)); then
-            mv release-assets/debianzfs-live-amd64.iso release-assets/debianzfs-live-amd64.iso.full
             split --bytes=1800M --numeric-suffixes=0 --suffix-length=3 \
-              release-assets/debianzfs-live-amd64.iso.full \
-              release-assets/debianzfs-live-amd64.iso.part.
-            cat release-assets/debianzfs-live-amd64.iso.part.* | cmp - dist/debianzfs-live-amd64.iso
-            rm release-assets/debianzfs-live-amd64.iso.full
-            cat > release-assets/REASSEMBLE.txt <<'EOF'
+              "release-assets/$image" "release-assets/$image.part."
+            cat "release-assets/$image.part."* | cmp - "iso/$image"
+            rm "release-assets/$image"
+            cat > release-assets/REASSEMBLE.txt <<EOF
           The ISO was split into GitHub Release assets to meet the per-file size limit.
-          Put every debianzfs-live-amd64.iso.part.* file in one directory and run:
+          Put every $image.part.* file in one directory and run:
 
-              cat debianzfs-live-amd64.iso.part.* > debianzfs-live-amd64.iso
-              sha256sum -c SHA256SUMS
+              cat $image.part.* > $image
+              sha256sum -c $image.sha256
           EOF
           fi
 
@@ -56,8 +60,8 @@ jobs:
         with:
           name: debianzfs-live-${{ github.ref_name }}
           path: |
-            dist/debianzfs-live-amd64.iso
-            dist/SHA256SUMS
+            iso/*.iso
+            iso/*.iso.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

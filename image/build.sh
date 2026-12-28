@@ -23,23 +23,30 @@ source /etc/os-release
     exit 1
 }
 
+CONFIG_VERSION=${DEBIANZFS_CONFIG_VERSION:?Build via make iso; set CONFIG_VERSION in Makefile.}
+
+# Cache package downloads across disposable container runs.
+install -d "$BUILD_ROOT/build-apt-cache/partial"
+printf 'Dir::Cache::archives "%s";\n' "$BUILD_ROOT/build-apt-cache" \
+    > /etc/apt/apt.conf.d/80-debianzfs-cache
+rm -f /etc/apt/apt.conf.d/docker-clean
+
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends ca-certificates curl git
 
-# Pin each generated image to the newest published config version tag. This
-# makes image builds reproducible while letting them consume a config release
-# newer than the installer submodule's fallback pin.
-config_tag=$(git ls-remote --tags --refs --sort=-version:refname \
-    https://github.com/foelkdavid/debianzfs-config.git 'v*' |
-    sed -n '1s|.*refs/tags/||p')
-[[ -n $config_tag ]] || { echo 'No debianzfs-config version tag is available.' >&2; exit 1; }
-rm -rf -- "$CONFIG_SOURCE_DIR"
-git clone --branch "$config_tag" \
-    https://github.com/foelkdavid/debianzfs-config.git "$CONFIG_SOURCE_DIR"
-printf 'Using debianzfs-config tag %s in this image.\n' "$config_tag"
+# shellcheck source=image/config.sh
+source "$IMAGE_ROOT/config.sh"
+prepare_config_source "$CONFIG_VERSION" "$CONFIG_SOURCE_DIR"
+if ! grep -qi thunar "$CONFIG_SOURCE_DIR/dotfiles/hypr/hyprland.lua"; then
+    echo 'Selected config lacks the DebianZFS Thunar integration.' >&2
+    exit 1
+fi
 
-rm -rf -- "$CONFIG_ROOT"
+# Rebuild generated configuration and roots, retaining live-build's bootstrap
+# and package caches. Never reuse a previously configured desktop root.
+install -d "$CONFIG_ROOT"
+find "$CONFIG_ROOT" -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf -- {} +
 install -d "$APT_CACHE/partial" "$REPO_ROOT/pool" "$CONFIG_ROOT/config/package-lists" \
     "$CONFIG_ROOT/config/archives" "$CONFIG_ROOT/config/includes.chroot/opt/debianzfs-install" \
     "$CONFIG_ROOT/config/hooks/normal"
@@ -116,14 +123,17 @@ mapfile -t live_packages < <(bash "$IMAGE_ROOT/package-manifest.sh" live)
 printf '%s\n' "${live_packages[@]}" > "$CONFIG_ROOT/config/package-lists/debianzfs.list.chroot"
 printf 'deb http://deb.debian.org/debian %s-backports main contrib non-free non-free-firmware\n' \
     "$RELEASE" > "$CONFIG_ROOT/config/archives/debian-backports.list.chroot"
-rsync -a --exclude='/.git/' --exclude='/AGENTS.md' --exclude='/dist/' \
-    --exclude='/tests/' --exclude='/image/' --exclude='__pycache__/' --exclude='*.pyc' \
-    --exclude='/.image-build-work/' \
-    --exclude='/.agents/' --exclude='/.aws/' --exclude='/.codex/' \
-    "$ROOT/" "$CONFIG_ROOT/config/includes.chroot/opt/debianzfs-install/"
-rm -rf "$CONFIG_ROOT/config/includes.chroot/opt/debianzfs-install/debianzfs-config"
+# Only stage installer inputs. Local build outputs and unrelated checkout files
+# must never become part of the live filesystem.
+installer="$CONFIG_ROOT/config/includes.chroot/opt/debianzfs-install"
+rsync -a --exclude='__pycache__/' --exclude='*.pyc' \
+    "$ROOT"/{LICENSE,README.md,step-by-step.md,install.sh,lib,services,deploy} "$installer/"
 git clone --local --no-hardlinks "$CONFIG_SOURCE_DIR" \
-    "$CONFIG_ROOT/config/includes.chroot/opt/debianzfs-install/debianzfs-config"
+    "$installer/debianzfs-config"
+(
+    source "$installer/install.sh"
+    bundled_files_check
+)
 git clone --local --no-hardlinks "$CONFIG_SOURCE_DIR" \
     "$CONFIG_ROOT/config/includes.chroot/opt/debianzfs-config"
 install -D -m 644 "$IMAGE_ROOT/live-assets/debianzfs_install.png" \
@@ -199,6 +209,7 @@ lb config \
     --distribution "$RELEASE" \
     --architectures amd64 \
     --binary-images iso-hybrid \
+    --cache true --cache-stages bootstrap \
     --bootappend-live 'boot=live components quiet splash hostname=debianzfs username=liveuser' \
     --archive-areas 'main contrib non-free non-free-firmware' \
     --apt-recommends false \
@@ -210,12 +221,35 @@ lb config \
     --iso-volume 'DEBIANZFS'
 lb build
 
-install -d "$ROOT/dist"
-find "$CONFIG_ROOT" -maxdepth 1 -type f -name '*.iso' -exec install -m 644 {} "$ROOT/dist/debianzfs-live-amd64.iso" \;
-[[ -s "$ROOT/dist/debianzfs-live-amd64.iso" ]] || { echo 'live-build produced no ISO.' >&2; exit 1; }
+# Publish only after a successful build; never replace an earlier image.
+install -d "$ROOT/iso"
+stem="debianzfs-live-amd64-$(date -u +%Y%m%dT%H%M%SZ)"
+filename="$stem.iso"
+suffix=0
+while [[ -e $ROOT/iso/$filename || -L $ROOT/iso/$filename ||
+         -e $ROOT/iso/$filename.sha256 || -L $ROOT/iso/$filename.sha256 ]]; do
+    ((suffix += 1))
+    filename="$stem-$suffix.iso"
+done
+output=$(mktemp -d "$ROOT/iso/.publish.XXXXXX")
+trap 'rm -rf -- "$output"' EXIT
+shopt -s nullglob
+images=("$CONFIG_ROOT"/*.iso)
+[[ ${#images[@]} == 1 && -s ${images[0]} ]] || {
+    echo 'Expected exactly one nonempty ISO from live-build.' >&2
+    exit 1
+}
+install -m 644 "${images[0]}" "$output/$filename"
 (
-    cd "$ROOT/dist"
-    sha256sum debianzfs-live-amd64.iso > SHA256SUMS
+    cd "$output"
+    sha256sum "$filename" > "$filename.sha256"
 )
-printf 'Built %s (%s bytes).\n' "$ROOT/dist/debianzfs-live-amd64.iso" \
-    "$(stat -c %s "$ROOT/dist/debianzfs-live-amd64.iso")"
+if [[ -n ${DEBIANZFS_OUTPUT_UID:-} && -n ${DEBIANZFS_OUTPUT_GID:-} ]]; then
+    chown "$DEBIANZFS_OUTPUT_UID:$DEBIANZFS_OUTPUT_GID" "$output/"*
+fi
+# Hard links publish complete files and refuse to clobber an existing name,
+# even if another publisher bypasses Make's build lock.
+ln -- "$output/$filename" "$ROOT/iso/$filename"
+ln -- "$output/$filename.sha256" "$ROOT/iso/$filename.sha256"
+printf 'Built %s (%s bytes).\n' "$ROOT/iso/$filename" \
+    "$(stat -c %s "$ROOT/iso/$filename")"

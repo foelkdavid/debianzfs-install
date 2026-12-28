@@ -1,11 +1,10 @@
 # Debian ZFS live image
 
 `build.sh` builds the amd64 Debian 13 Trixie UEFI live ISO. The live desktop is
-configured by the bundled `deploy/deploy.sh`, package arrays in
-`deploy/vars.sh`, and the newest published version tag in
-`foelkdavid/debianzfs-config` for user files. The installer submodule supplies
-a fallback snapshot; image builds resolve the latest `v*` config tag at build
-time and bundle that tagged checkout for both live and installed users.
+configured by `deploy/deploy.sh`, package arrays in `deploy/vars.sh`, and the
+selected [DebianZFS configuration](https://github.com/foelkdavid/debianzfs-config).
+Live and installed users receive the same config commit. The builder checks
+that the selected Hyprland configuration includes Thunar.
 The live session uses the Intel
 profile for its generic Mesa desktop; the ISO's local APT repository includes
 all five installer GPU profiles, including both VM guest integrations.
@@ -53,29 +52,30 @@ target chroot and APT pins its matching package repository, so base, kernel,
 ZFS and desktop packages use the bundled archives. A standard Debian live
 image without this cache follows the existing mirror-based installation path.
 
-The build needs a root Debian 13 Trixie amd64 environment with network access.
-The GitHub Actions workflow provides it in a privileged Debian container. To
-build locally, use a disposable Debian Trixie VM or container and mount this
-checkout at `/workspace`:
+## Build and verify
 
-```sh
-docker run --rm --privileged \
-  --volume "$PWD:/workspace" \
-  --workdir /workspace \
-  debian:trixie-slim \
-  bash /workspace/image/build.sh
-```
+Use an amd64 Linux host with Git, GNU Make, `flock`, Docker and internet
+access. From the repository root, run `make` or `make iso`. This starts a
+privileged Debian Trixie container with host networking, read-only source,
+and writable mounts for `.build/` and `iso/`. Only build trusted sources.
 
-The build downloads current Debian, backports and Noctalia packages, so the
-result reflects repository configuration and package availability at build
-time. `image/package-manifest.sh` reads `deploy/vars.sh` directly; it does not
-maintain a second desktop package list. Generated files are written to ignored
-`dist/` and `/tmp/debianzfs-live-build/`.
+The Makefile pins `CONFIG_VERSION` to `v0.0.6`. Override it for one build with
+`make iso CONFIG_VERSION=<tag-or-commit>` or use `CONFIG_VERSION=latest` to
+fetch the current `main`. Package versions still depend on the Debian,
+backports and Noctalia repositories at build time.
 
-Push a version tag matching `v*` to run the release workflow. It attaches the
-ISO and `SHA256SUMS` to a GitHub Release. If the ISO reaches 1,900 MiB, CI splits
-the release copy into 1,800 MiB parts; the Actions artifact retains the complete
-ISO. Release assets include instructions to reassemble split files.
+The builder reuses package downloads, bootstrap files and the config checkout
+in `.build/`. It recreates the desktop root on each build. Use `make clean` for
+a fresh cache. A shared lock prevents simultaneous builds and cleanup.
+
+Each successful build adds `iso/debianzfs-live-amd64-YYYYMMDDTHHMMSSZ.iso`
+(UTC) and its matching `.iso.sha256` file. Verify them with
+`(cd iso && sha256sum -c ./*.iso.sha256)`. Earlier builds survive cleanup.
+
+Pushing a `v*` tag runs the same build and verifies the checksum. For images
+of at least 1,900 MiB, CI splits the release copy into 1,800 MiB parts and
+compares the reassembled bytes with the original. The release includes
+`REASSEMBLE.txt` for split images. The Actions artifact retains the full ISO.
 
 The build and tests do not establish support for every physical GPU. Secure Boot
 must be disabled, matching the installer requirements.

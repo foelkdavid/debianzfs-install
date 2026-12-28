@@ -6,6 +6,7 @@ from pathlib import Path
 import pty
 import re
 import select
+import shutil
 import signal
 import struct
 import subprocess
@@ -45,6 +46,21 @@ trap 'exit "$?"' ERR
 trap 'exit 130' INT
 trap 'exit 143' TERM
 '''
+
+    def test_bundle_requires_battery_helper_and_all_hardware_profiles(self):
+        self.bash("bundled_files_check")
+        for directory in ("lib", "services", "deploy", "debianzfs-config"):
+            shutil.copytree(REPO / directory, self.root / directory, ignore=shutil.ignore_patterns(".git"))
+        profiles = "debianzfs-config/dotfiles/hypr/profiles"
+        required = ["deploy/scripts/enable-battery.py"]
+        required.extend(f"{profiles}/{gpu}.lua" for gpu in
+                        ("intel", "amd", "nvidia", "nouveau", "vm", "vm-software"))
+        for missing in required:
+            with self.subTest(missing=missing):
+                (self.root / missing).unlink()
+                output = self.bash('REPO_DIR="$TEST_ROOT"; bundled_files_check', expected=1)
+                self.assertIn("Missing bundled file: " + missing, output)
+                (self.root / missing).symlink_to(REPO / missing)
 
     def test_desktop_profiles_and_no(self):
         for profile in ("intel", "amd", "nvidia", "nouveau", "vm"):
