@@ -52,6 +52,8 @@ AMD_PACKAGES=(firmware-amd-graphics mesa-vulkan-drivers mesa-va-drivers)
 # and header metapackages for DKMS. See README for GPU/kernel limitations.
 NVIDIA_PACKAGES=(
     nvidia-driver nvidia-kernel-dkms libnvidia-egl-wayland1 nvidia-vaapi-driver
+    # Request GBM support explicitly because deployment skips APT recommends.
+    libnvidia-allocator1 libnvidia-egl-gbm1
 )
 NOUVEAU_PACKAGES=(firmware-misc-nonfree mesa-vulkan-drivers mesa-va-drivers)
 VM_PACKAGES=(mesa-vulkan-drivers)

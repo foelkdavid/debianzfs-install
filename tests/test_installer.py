@@ -582,6 +582,8 @@ remove_bundled_apt_cache_config
                 text=True,
             ).splitlines()
             selected = manifest("cache", profile)
+            for library in ("libnvidia-allocator1", "libnvidia-egl-gbm1"):
+                self.assertEqual(library in selected, profile == "nvidia")
             for package in expected:
                 self.assertIn(package, selected)
         self.assertNotIn("linux-image-amd64", manifest("cache", "nvidia"))
@@ -764,6 +766,8 @@ persist_target_log
             self.assertIn("git", packages)
             self.assertIn("git-man", packages)
             self.assertIn("thunar", packages)
+            for library in ("libnvidia-allocator1", "libnvidia-egl-gbm1"):
+                self.assertEqual(library in packages, profile == "nvidia")
 
     def test_pty_void_configuration_palette_and_no_color(self):
         for colored in (True, False):
