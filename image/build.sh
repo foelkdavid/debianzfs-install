@@ -62,6 +62,7 @@ curl --fail --location --retry 3 --output "$BUILD_ROOT/nickh-archive-keyring.deb
 curl --fail --location --retry 3 --output /etc/apt/sources.list.d/noctalia-trixie.sources \
     https://pkg.noctalia.dev/deb/noctalia-trixie.sources
 dpkg -i "$BUILD_ROOT/nickh-archive-keyring.deb"
+bash "$ROOT/deploy/scripts/nvidia-repo.sh"
 apt-get update
 
 backports_packages=("${BACKPORTS_PACKAGES[@]/%//trixie-backports}")

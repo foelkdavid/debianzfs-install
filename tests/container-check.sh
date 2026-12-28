@@ -99,9 +99,9 @@ cmp "$TEST/original" /usr/sbin/policy-rc.d
 [[ $(stat -c %a /usr/sbin/policy-rc.d) == 711 ]]
 touch /boot/vmlinuz-6.17.1-fixture
 if PATH="$TEST/bin:$PATH" GPU_DRIVER=nvidia bash "$REPO/deploy/deploy.sh" --chroot fixture > "$TEST/nvidia.log" 2>&1; then
-    echo 'Expected incompatible target kernel rejection' >&2; exit 1
+    echo 'Expected missing target headers rejection' >&2; exit 1
 fi
-grep -q 'target contains 6.17.1-fixture' "$TEST/nvidia.log"
+grep -q 'Missing target headers for 6.17.1-fixture' "$TEST/nvidia.log"
 echo 'PASS: package failure restores policy and NVIDIA checks target kernels'
 # Exercise the actual Zsh login guard with mocked terminal/session commands.
 for guard in clean ssh nested wayland display signature noninteractive; do

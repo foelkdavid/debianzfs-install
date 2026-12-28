@@ -16,6 +16,9 @@ import time
 import unittest
 
 REPO = Path(__file__).resolve().parents[1]
+NVIDIA_DESKTOP = {"nvidia-open", "libnvidia-allocator1", "libnvidia-egl-gbm1",
+                  "libnvidia-egl-wayland21", "libgles-nvidia1", "libgles-nvidia2",
+                  "nvidia-vulkan-icd", "libnvidia-encode1", "nvidia-persistenced", "libnvidia-cfg1"}
 
 
 def frame_rows(frame):
@@ -52,7 +55,8 @@ trap 'exit 143' TERM
         for directory in ("lib", "services", "deploy", "debianzfs-config"):
             shutil.copytree(REPO / directory, self.root / directory, ignore=shutil.ignore_patterns(".git"))
         profiles = "debianzfs-config/dotfiles/hypr/profiles"
-        required = ["deploy/scripts/enable-battery.py"]
+        required = ["deploy/scripts/enable-battery.py", "deploy/scripts/nvidia-repo.sh",
+                    "deploy/scripts/cuda-archive-keyring.gpg"]
         required.extend(f"{profiles}/{gpu}.lua" for gpu in
                         ("intel", "amd", "nvidia", "nouveau", "vm", "vm-software"))
         for missing in required:
@@ -61,6 +65,16 @@ trap 'exit 143' TERM
                 output = self.bash('REPO_DIR="$TEST_ROOT"; bundled_files_check', expected=1)
                 self.assertIn("Missing bundled file: " + missing, output)
                 (self.root / missing).symlink_to(REPO / missing)
+
+    def test_nvidia_connectivity_only_for_selected_desktop(self):
+        for desktop, gpu in (("true", "nvidia"), ("true", "nouveau"), ("false", "nvidia")):
+            output = self.bash(f"""
+getent() {{ :; }}
+https_check() {{ echo "$@"; }}
+DEBIAN_DESKTOP={desktop} GPU_DRIVER={gpu} source_connectivity_check
+""")
+            self.assertEqual("developer.download.nvidia.com" in output,
+                             desktop == "true" and gpu == "nvidia")
 
     def test_desktop_profiles_and_no(self):
         for profile in ("intel", "amd", "nvidia", "nouveau", "vm"):
@@ -582,7 +596,7 @@ remove_bundled_apt_cache_config
                 text=True,
             ).splitlines()
             selected = manifest("cache", profile)
-            for library in ("libnvidia-allocator1", "libnvidia-egl-gbm1"):
+            for library in NVIDIA_DESKTOP:
                 self.assertEqual(library in selected, profile == "nvidia")
             for package in expected:
                 self.assertIn(package, selected)
@@ -766,7 +780,7 @@ persist_target_log
             self.assertIn("git", packages)
             self.assertIn("git-man", packages)
             self.assertIn("thunar", packages)
-            for library in ("libnvidia-allocator1", "libnvidia-egl-gbm1"):
+            for library in NVIDIA_DESKTOP:
                 self.assertEqual(library in packages, profile == "nvidia")
 
     def test_pty_void_configuration_palette_and_no_color(self):

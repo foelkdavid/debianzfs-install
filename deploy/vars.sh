@@ -48,12 +48,13 @@ INTEL_PACKAGES=(
     mesa-vulkan-drivers mesa-va-drivers
 )
 AMD_PACKAGES=(firmware-amd-graphics mesa-vulkan-drivers mesa-va-drivers)
-# Debian's proprietary driver; the installer also adds matching stock kernel
-# and header metapackages for DKMS. See README for GPU/kernel limitations.
+# NVIDIA's Debian 13 repository. nvidia-open includes the display driver,
+# open DKMS modules, settings and driver runtime (including nvidia-smi).
 NVIDIA_PACKAGES=(
-    nvidia-driver nvidia-kernel-dkms libnvidia-egl-wayland1 nvidia-vaapi-driver
-    # Request GBM support explicitly because deployment skips APT recommends.
-    libnvidia-allocator1 libnvidia-egl-gbm1
+    nvidia-open nvidia-vaapi-driver
+    libnvidia-allocator1 libnvidia-egl-gbm1 libnvidia-egl-wayland21
+    libgles-nvidia1 libgles-nvidia2 nvidia-vulkan-icd
+    libnvidia-cfg1 libnvidia-encode1 nvidia-persistenced
 )
 NOUVEAU_PACKAGES=(firmware-misc-nonfree mesa-vulkan-drivers mesa-va-drivers)
 VM_PACKAGES=(mesa-vulkan-drivers)

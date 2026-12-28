@@ -82,12 +82,12 @@ read-only at `/repo`; install their dependencies in the disposable container.
   with real `runuser`, file ownership, Zsh and offline systemctl links. Exercises
   all five chroot profiles plus the software-rendered VM variant, HOME/XDG
   identity, permanent dotfile links, saved settings, package-failure policy
-  restoration, incompatible target NVIDIA
-  kernels, missing-ESP sync guards, and TTY1/SSH/nested/graphical/noninteractive guards. Run once in a
+  restoration, missing NVIDIA target kernel headers, missing-ESP sync guards, and TTY1/SSH/nested/graphical/noninteractive guards. Run once in a
   fresh container; it creates a fixture account and mock kernel files.
-- `bash /repo/tests/package-plans.sh`: configures the real Debian and Noctalia
+- `bash /repo/tests/package-plans.sh`: configures the real Debian, Noctalia and NVIDIA
   repositories, installs only planning dependencies, and simulates the actual
-  requested APT transactions for every GPU profile. Needs network access.
+  requested APT transactions for every GPU profile. It also checks the ISO
+  cache plan, NVIDIA driver package origins and Debian DKMS. Needs network access.
   It does not install desktop packages or validate physical graphics hardware.
 
 For virtual installation tests, use the official Debian 13 standard amd64 live

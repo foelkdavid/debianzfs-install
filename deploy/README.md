@@ -43,13 +43,16 @@ fonts or cloning Zsh plugins.
 
 `GPU_DRIVER` selects `intel`, `amd`, `nvidia`, `nouveau` or `vm`.
 
-- NVIDIA uses Debian's proprietary driver and stock Trixie kernel/header
-  metapackages, selected from their normal stable candidates. Standalone mode
-  rejects a running kernel >=6.16. Chroot mode checks **installed target
-  kernels** in `/boot` and matching `/usr/src/linux-headers-*`, rejecting any
-  target kernel >=6.16. Physical NVIDIA hardware has not been validated here;
-  consult [Debian's NVIDIA guide](https://wiki.debian.org/NvidiaGraphicsDrivers)
-  for GPU support and Secure Boot setup.
+- `nvidia` requires a [Turing or newer GPU](https://github.com/NVIDIA/open-gpu-kernel-modules#compatible-gpus).
+  It enables [NVIDIA’s signed Debian 13 repository](https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/latest/debian.html)
+  for installation and future updates. The `nvidia-open` package selects the
+  open DKMS kernel modules, proprietary user-space driver, settings and runtime
+  including `nvidia-smi`. The profile includes EGL, GBM, GLES, Vulkan, NVENC and
+  persistence support. It does not install the CUDA development toolkit.
+  Debian supplies DKMS, the stock kernel and headers, and `nvidia-vaapi-driver`.
+  Chroot deployment checks each installed target kernel for matching headers.
+  Standalone deployment requests missing headers for the running kernel.
+  Reboot after driver installation. Physical NVIDIA hardware remains untested.
 - VM integration: `VM_GUEST=auto|qemu|vmware|none`. Automatic detection runs in
   the booted/live system. Chroot mode requires an explicit resolved value.
 - `VM_SOFTWARE_RENDERING=true` enables software rendering; leave it false for

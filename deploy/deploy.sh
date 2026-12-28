@@ -94,6 +94,9 @@ esac
 if "$DRY_RUN"; then
     printf 'Target: Debian 13 Trixie (%s), graphics: %s\n' "$ARCH" "$GPU_DRIVER"
     printf 'Packages: %s\nBackports: %s\nNoctalia: %s\n' "${PACKAGES[*]} ${GPU_PACKAGES[*]}" "${BACKPORTS_PACKAGES[*]}" "${NOCTALIA_PACKAGES[*]}"
+    if [[ $GPU_DRIVER == nvidia ]]; then
+        printf 'Driver source: NVIDIA Debian 13 repository (Turing or newer)\n'
+    fi
     printf 'VM guest: %s; software rendering: %s\n' "$VM_GUEST" "$VM_SOFTWARE_RENDERING"
     printf 'Mode: chroot=%s; user=%s; HOME=%s; config=%s\n' "$CHROOT_MODE" "$LOGIN_USER" "$TARGET_HOME" "$CONFIG_DIR"
     exit 0
@@ -112,22 +115,20 @@ else
 fi
 validate_nvidia_kernels() {
     [[ $GPU_DRIVER == nvidia ]] || return 0
+    [[ $CHROOT_MODE == true ]] || return 0
     local kernel version found=false
-    if [[ $CHROOT_MODE == true ]]; then
-        for kernel in /boot/vmlinuz-*; do
-            [[ -f $kernel ]] || continue
-            found=true
-            version=${kernel##*/vmlinuz-}
-            dpkg --compare-versions "${version%%-*}" lt 6.16 || die "NVIDIA requires stock Trixie kernels (<6.16); target contains $version."
-            [[ -d /usr/src/linux-headers-$version ]] || die "Missing target headers for $version."
-        done
-        "$found" || die 'No installed target kernel for NVIDIA.'
-    else
-        version=$(uname -r)
-        dpkg --compare-versions "${version%%-*}" lt 6.16 || die 'Boot a stock Trixie kernel (<6.16) before NVIDIA deployment.'
-    fi
+    for kernel in /boot/vmlinuz-*; do
+        [[ -f $kernel ]] || continue
+        found=true
+        version=${kernel##*/vmlinuz-}
+        [[ -d /usr/src/linux-headers-$version ]] || die "Missing target headers for $version."
+    done
+    "$found" || die 'No installed target kernel for NVIDIA.'
 }
 validate_nvidia_kernels
+if [[ $GPU_DRIVER == nvidia && $CHROOT_MODE != true && ! -d /usr/src/linux-headers-$(uname -r) ]]; then
+    GPU_PACKAGES+=("linux-headers-$(uname -r)")
+fi
 WORK_DIR=$(mktemp -d)
 # The installer owns the outer policy during --chroot; standalone deployment
 # also suppresses package-triggered starts for the duration of this transaction.
@@ -168,6 +169,10 @@ as_root apt-get install -y --no-install-recommends ca-certificates curl python3
 # Keep Debian archives together with explicit signing keys; migrate older runs.
 as_root python3 "$REPO_DIR/scripts/debian-sources.py" /etc/apt --write
 
+if [[ $GPU_DRIVER == nvidia ]]; then
+    as_root bash "$REPO_DIR/scripts/nvidia-repo.sh"
+fi
+
 printf 'Preparing the Noctalia repository...\n'
 if [[ -n ${DEBIANZFS_APT_CACHE:-} && -s /etc/apt/sources.list.d/debianzfs-image-cache.list ]]; then
     printf 'Using the package repository bundled with the live image.\n'
@@ -188,7 +193,7 @@ as_root apt-get update
 INSTALL_PACKAGES=()
 for package in "${PACKAGES[@]}" "${GPU_PACKAGES[@]}" "${NOCTALIA_PACKAGES[@]}"; do
     case "$package" in
-        libgl1-mesa-dri|libegl-mesa0|mesa-*|nvidia-*|libnvidia-*|pipewire-*|wireplumber|libspa-0.2-bluetooth|curl|libcurl4t64)
+        libgl1-mesa-dri|libegl-mesa0|mesa-*|nvidia-*|libnvidia-*|libgles-nvidia*|pipewire-*|wireplumber|libspa-0.2-bluetooth|curl|libcurl4t64)
             INSTALL_PACKAGES+=("$package")
             continue ;;
     esac

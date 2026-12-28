@@ -29,7 +29,8 @@ bundled_files_check() {
         services/zfs-autosnap/zfs-autosnap.service services/zfs-autosnap/jobs.conf \
         deploy/deploy.sh deploy/vars.sh deploy/scripts/debian-sources.py \
         deploy/scripts/user-setup.sh deploy/scripts/disable-live-lock.py \
-        deploy/scripts/enable-battery.py \
+        deploy/scripts/enable-battery.py deploy/scripts/nvidia-repo.sh \
+        deploy/scripts/cuda-archive-keyring.gpg \
         debianzfs-config/deploy.sh debianzfs-config/noctalia/settings.toml \
         debianzfs-config/scripts/dotfiles/deploy.sh \
         debianzfs-config/scripts/noctalia/deploy.sh \
@@ -75,6 +76,9 @@ source_connectivity_check() {
     for host in "$mirror_host" security.debian.org get.zfsbootmenu.org; do
         getent ahosts "$host" >/dev/null || return 1
     done
+    if [[ ${DEBIAN_DESKTOP:-false} == true && ${GPU_DRIVER:-} == nvidia ]]; then
+        https_check https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/InRelease || return
+    fi
     https_check "${DEBIAN_MIRROR%/}/dists/trixie/Release" \
         https://security.debian.org/debian-security/dists/trixie-security/Release \
         https://get.zfsbootmenu.org/efi/release
@@ -346,7 +350,7 @@ get_desktop_inputs() {
     ask_bool DEBIAN_DESKTOP 'Run desktop deployment too? (y/n) [Y]' y
     [[ $DEBIAN_DESKTOP == true ]] || return 0
     while :; do
-        ask GPU_DRIVER 'GPU profile (intel/amd/nvidia/nouveau/vm) [intel]:' intel
+        ask GPU_DRIVER 'GPU profile (intel/amd/nvidia/nouveau/vm, nvidia requires Turing+) [intel]:' intel
         case $GPU_DRIVER in intel|amd|nvidia|nouveau|vm) break ;; esac
     done
     VM_GUEST=none

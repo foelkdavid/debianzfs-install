@@ -112,7 +112,10 @@ Choose **Run desktop deployment too? (y/n)** (default yes):
   the config version selected at build time. Desktop deployment
   runs before final initramfs and mirrored ESP synchronization. Choose
   `intel`, `amd`, `nvidia`, `nouveau` or
-  `vm`; VM mode also asks about guest tools and software rendering. Desktop
+  `vm`. The `nvidia` profile uses [NVIDIA’s Debian 13 repository](https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/latest/debian.html)
+  and requires a [Turing or newer GPU](https://github.com/NVIDIA/open-gpu-kernel-modules#compatible-gpus).
+  For older cards, check Nouveau support before selecting `nouveau`.
+  VM mode also asks about guest tools and software rendering. Desktop
   installations use NetworkManager and `wpa_supplicant` for Ethernet and Wi-Fi.
   Turning DHCP off leaves Ethernet configuration to you; NetworkManager will
   not create an automatic default connection.
